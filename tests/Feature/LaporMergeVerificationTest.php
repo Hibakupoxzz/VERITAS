@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Exports\PelanggaranBulananExport;
 use App\Exports\PelanggaranHarianExport;
 use App\Exports\PelanggaranMingguanExport;
 use App\Models\AturanPelanggaran;
@@ -520,13 +521,54 @@ class LaporMergeVerificationTest extends TestCase
             'poin' => 5, 'status' => 'diverifikasi',
         ]);
 
-        foreach ([PelanggaranHarianExport::class, PelanggaranMingguanExport::class] as $exportClass) {
+        foreach ([PelanggaranHarianExport::class, PelanggaranMingguanExport::class, PelanggaranBulananExport::class] as $exportClass) {
             $nama = (new $exportClass)->collection()->pluck('Pelanggaran')->all();
 
             $this->assertContains('Ekspor Diverifikasi', $nama, $exportClass);
             $this->assertNotContains('Ekspor Pending', $nama, $exportClass);
             $this->assertNotContains('Ekspor Ditolak', $nama, $exportClass);
         }
+    }
+
+    public function test_export_bulanan_hanya_mengambil_data_bulan_terpilih(): void
+    {
+        $this->login('pds');
+
+        $pelapor = $this->makeUser('walas', 'X-RPL-1');
+        $siswa = Siswa::create(['nama' => 'Siswa Bulanan', 'nisn' => '9205', 'kelas' => 'X-RPL-1']);
+
+        foreach ([
+            ['tanggal' => '2026-10-31', 'jenis_pelanggaran' => 'Bulan Lalu'],
+            ['tanggal' => '2026-11-01', 'jenis_pelanggaran' => 'Awal Bulan'],
+            ['tanggal' => '2026-11-30', 'jenis_pelanggaran' => 'Akhir Bulan'],
+            ['tanggal' => '2026-12-01', 'jenis_pelanggaran' => 'Bulan Depan'],
+        ] as $row) {
+            Pelanggaran::create([
+                'siswa_id' => $siswa->id,
+                'pelapor_id' => $pelapor->id,
+                'tanggal' => $row['tanggal'],
+                'jenis_pelanggaran' => $row['jenis_pelanggaran'],
+                'poin' => 5,
+                'status' => 'diverifikasi',
+            ]);
+        }
+
+        $nama = (new PelanggaranBulananExport('2026-11'))
+            ->collection()
+            ->pluck('Pelanggaran')
+            ->all();
+
+        $this->assertEqualsCanonicalizing(['Awal Bulan', 'Akhir Bulan'], $nama);
+    }
+
+    public function test_export_bulanan_dapat_diunduh(): void
+    {
+        $this->login('pds');
+
+        $response = $this->get(route('pelanggaran.export.bulanan', ['bulan' => '2026-11']));
+
+        $response->assertOk();
+        $response->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     }
 
     public function test_pending_menampilkan_rincian_laporan_lengkap(): void

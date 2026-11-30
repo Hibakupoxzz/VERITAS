@@ -106,6 +106,8 @@ Route::middleware(['auth', 'ensure_not_siswa'])->group(function () {
             ->name('pelanggaran.export.harian');
         Route::get('/pelanggaran/export/mingguan', [PelanggaranController::class, 'exportMingguan'])
             ->name('pelanggaran.export.mingguan');
+        Route::get('/pelanggaran/export/bulanan', [PelanggaranController::class, 'exportBulanan'])
+            ->name('pelanggaran.export.bulanan');
         Route::get('/pelanggaran/pending', [PelanggaranController::class, 'pending'])
             ->name('pelanggaran.pending');
         Route::resource('pelanggaran', PelanggaranController::class);

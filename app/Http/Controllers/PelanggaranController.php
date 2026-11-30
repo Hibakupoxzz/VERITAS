@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\PelanggaranBulananExport;
 use App\Exports\PelanggaranHarianExport;
 use App\Exports\PelanggaranMingguanExport;
 use App\Models\AturanPelanggaran;
@@ -511,6 +512,21 @@ class PelanggaranController extends Controller
         return Excel::download(
             new PelanggaranMingguanExport,
             'pelanggaran-mingguan.xlsx'
+        );
+    }
+
+    /**
+     * Export bulanan.
+     *
+     * ?bulan=Y-m (default: bulan berjalan).
+     */
+    public function exportBulanan(Request $request)
+    {
+        $bulan = $request->query('bulan');
+
+        return Excel::download(
+            new PelanggaranBulananExport($bulan),
+            'pelanggaran-bulanan-'.($bulan ?: now()->format('Y-m')).'.xlsx'
         );
     }
 

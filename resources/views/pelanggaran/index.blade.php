@@ -116,6 +116,10 @@
                 <i class="fa-solid fa-file-export"></i>
                 <span>Export Mingguan</span>
             </a>
+            <a href="{{ route('pelanggaran.export.bulanan') }}" class="pg-btn pg-btn-outline">
+                <i class="fa-solid fa-file-export"></i>
+                <span>Export Bulanan</span>
+            </a>
         </div>
         @endif
 
