@@ -34,6 +34,24 @@
         </div>
 
         <div class="sd-actions">
+            @if(auth()->user()->canVerify() || auth()->user()->hasFullAccess())
+                <form action="{{ route('siswa.export', $siswa->id) }}" method="GET" class="sd-export">
+                    <select name="periode" class="sd-export-select" aria-label="Periode export">
+                        <option value="">Semua Periode</option>
+                        @foreach($periodeExport as $periode)
+                            <option value="{{ $periode['value'] }}" @selected($periode['value'] === now()->format('Y-m'))>
+                                {{ $periode['label'] }}
+                            </option>
+                        @endforeach
+                    </select>
+
+                    <button type="submit" class="btn btn-secondary">
+                        <i class="fa-solid fa-file-excel"></i>
+                        Export XLSX
+                    </button>
+                </form>
+            @endif
+
             <a href="{{ route('siswa.edit', $siswa->id) }}" class="btn btn-primary">
                 <i class="fa-solid fa-pen"></i>
                 Edit Siswa
@@ -435,6 +453,32 @@ a:active{
 
 .siswa-detail .sd-actions .btn{
     min-height:40px;
+}
+
+/* Form export: pilihan periode + tombol unduh */
+.siswa-detail .sd-export{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin:0;
+}
+
+.siswa-detail .sd-export-select{
+    min-height:40px;
+    max-width:200px;
+    padding:8px 12px;
+    border:1px solid #e5e7eb;
+    border-radius:12px;
+    background:#fff;
+    color:#374151;
+    font-family:inherit;
+    font-size:13px;
+}
+
+.siswa-detail .sd-export-select:focus{
+    border-color:var(--primary);
+    outline:none;
+    box-shadow:0 0 0 3px rgba(109, 20, 8, .12);
 }
 
 
@@ -909,6 +953,15 @@ a:active{
         justify-content:center;
     }
 
+    .siswa-detail .sd-export{
+        flex:1 1 100%;
+    }
+
+    .siswa-detail .sd-export-select{
+        flex:1 1 auto;
+        max-width:none;
+    }
+
     .siswa-detail .student-profile{
         padding:18px;
         gap:14px;
@@ -983,6 +1036,10 @@ a:active{
     .siswa-detail .sd-actions{ flex-direction:column; }
 
     .siswa-detail .sd-actions .btn{ width:100%; }
+
+    .siswa-detail .sd-export{ width:100%; flex-wrap:wrap; }
+
+    .siswa-detail .sd-export-select{ flex:1 1 100%; }
 
     .siswa-detail .student-profile{
         align-items:flex-start;

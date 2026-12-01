@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use App\Exports\Concerns\RentangPeriode;
 use App\Models\Pelanggaran;
 use Carbon\Carbon;
 use Maatwebsite\Excel\Concerns\FromCollection;
@@ -127,6 +128,9 @@ class PelanggaranBulananExport implements FromCollection, ShouldAutoSize, WithHe
 
     public function title(): string
     {
-        return 'Pelanggaran '.$this->bulan->translatedFormat('F Y');
+        // Label bulan ditulis dalam Bahasa Indonesia, bukan mengikuti
+        // locale aplikasi (default "en" → "November 2026" tetap benar,
+        // tapi "May" akan muncul sebagai "May").
+        return 'Pelanggaran '.RentangPeriode::labelBulan($this->bulan);
     }
 }

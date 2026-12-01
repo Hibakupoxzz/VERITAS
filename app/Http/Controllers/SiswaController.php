@@ -2,8 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\Concerns\RentangPeriode;
+use App\Exports\SiswaExport;
 use App\Exports\SiswaTemplateExport;
 use App\Imports\SiswaImport;
+use App\Models\Pelanggaran;
+use App\Models\Prestasi;
 use App\Models\Siswa;
 use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
@@ -68,7 +72,65 @@ class SiswaController extends Controller
     {
         $siswa = Siswa::findOrFail($id);
 
-        return view('siswa.show', compact('siswa'));
+        return view('siswa.show', [
+            'siswa' => $siswa,
+            'periodeExport' => self::periodeExport($siswa),
+        ]);
+    }
+
+    /**
+     * Export data satu siswa (ringkasan, pelanggaran, prestasi).
+     *
+     * ?periode=Y-m (mis. 2026-11). Tanpa periode = seluruh riwayat.
+     */
+    public function export(Request $request, string $id)
+    {
+        $siswa = Siswa::findOrFail($id);
+
+        $periode = $this->validasiPeriode($request);
+
+        $export = new SiswaExport($siswa, $periode);
+
+        return Excel::download($export, $export->namaFile());
+    }
+
+    /**
+     * Daftar periode (bulan) yang bisa dipilih di form export.
+     *
+     * Dikumpulkan dari tanggal data siswa itu sendiri supaya
+     * pilihan yang kosong tidak membingungkan, ditambah 24 bulan
+     * terakhir untuk bulan yang belum punya data.
+     *
+     * @param  iterable<int, mixed>|null  $tanggalTambahan  Tanggal dari seluruh siswa (mis. untuk rekap).
+     * @return \Illuminate\Support\Collection<int, array{value: string, label: string}>
+     */
+    public static function periodeExport(Siswa $siswa, ?iterable $tanggalTambahan = null)
+    {
+        $tanggal = $siswa->exists
+            ? Pelanggaran::where('siswa_id', $siswa->id)->whereNotNull('tanggal')->pluck('tanggal')
+                ->merge(
+                    Prestasi::where('siswa_id', $siswa->id)->whereNotNull('tanggal')->pluck('tanggal')
+                )
+            : collect();
+
+        return RentangPeriode::daftarPeriode(
+            $tanggal->merge($tanggalTambahan ?? [])
+        );
+    }
+
+    /**
+     * Ambil periode dari query string; format salah diabaikan
+     * (dianggap "semua periode") supaya export tidak error.
+     */
+    private function validasiPeriode(Request $request): ?string
+    {
+        $periode = $request->query('periode');
+
+        if (! is_string($periode) || ! preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $periode)) {
+            return null;
+        }
+
+        return $periode;
     }
 
     /**

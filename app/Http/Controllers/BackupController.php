@@ -3,44 +3,97 @@
 namespace App\Http\Controllers;
 
 use App\Exports\BackupTahunanExport;
+use App\Exports\PelanggaranBulananExport;
+use App\Exports\SiswaExport;
 use App\Models\Pelanggaran;
 use App\Models\Prestasi;
+use App\Models\Siswa;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Maatwebsite\Excel\Facades\Excel;
 
 /**
- * Backup data tahunan.
+ * Backup data.
  *
- * Mengunduh seluruh pelanggaran & prestasi dalam satu tahun kalender
- * sebagai satu file Excel berisi dua sheet (Pelanggaran dan Prestasi).
- * Dipakai untuk arsip akhir tahun ajaran.
+ * Tiga jenis unduhan:
+ *  - rekap pelanggaran per periode (bulan) → satu sheet
+ *  - data satu siswa (pelanggaran + prestasi) per periode → tiga sheet
+ *  - arsip satu tahun kalender → dua sheet
  */
 class BackupController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         /*
          * Kumpulkan tahun yang benar-benar punya data, dihitung di
          * sisi PHP (bukan fungsi YEAR()/strftime()) supaya tetap
          * jalan di MySQL maupun SQLite.
          */
-        $years = Pelanggaran::whereNotNull('tanggal')->pluck('tanggal')
-            ->merge(Prestasi::whereNotNull('tanggal')->pluck('tanggal'))
+        $tanggalSemua = Pelanggaran::whereNotNull('tanggal')->pluck('tanggal')
+            ->merge(Prestasi::whereNotNull('tanggal')->pluck('tanggal'));
+
+        $years = $tanggalSemua
             ->map(fn ($tanggal) => (int) Carbon::parse($tanggal)->year)
             ->filter()
             ->unique()
             ->sortDesc()
             ->values();
 
+        $periodeList = SiswaController::periodeExport(new Siswa, $tanggalSemua);
+
+        $periodeTerpilih = $this->validasiPeriode($request);
+
         return view('backup.index', [
             'years' => $years,
             'defaultYear' => $years->first() ?? (int) now()->year,
             'totalPelanggaran' => Pelanggaran::count(),
             'totalPrestasi' => Prestasi::count(),
+            'periodeList' => $periodeList,
+            'defaultPeriode' => $periodeTerpilih ?? now()->format('Y-m'),
+            'siswas' => Siswa::urutKelas()->get(['id', 'nisn', 'nama', 'kelas']),
         ]);
     }
 
+    /**
+     * Export rekap pelanggaran untuk satu periode (bulan).
+     *
+     * ?periode=Y-m (default: bulan berjalan). Hanya pelanggaran
+     * terverifikasi, sama seperti export bulanan di Data Pelanggaran.
+     */
+    public function exportPeriode(Request $request)
+    {
+        $periode = $this->validasiPeriode($request) ?: now()->format('Y-m');
+
+        return Excel::download(
+            new PelanggaranBulananExport($periode),
+            "pelanggaran-periode-{$periode}.xlsx"
+        );
+    }
+
+    /**
+     * Export data satu siswa untuk satu periode.
+     *
+     * ?siswa_id=...&periode=Y-m. Periode kosong = seluruh riwayat.
+     */
+    public function exportSiswa(Request $request)
+    {
+        $validated = $request->validate([
+            'siswa_id' => ['required', 'integer', 'exists:siswas,id'],
+        ], [
+            'siswa_id.required' => 'Silakan pilih siswa terlebih dahulu.',
+            'siswa_id.exists' => 'Data siswa tidak ditemukan.',
+        ]);
+
+        $siswa = Siswa::findOrFail($validated['siswa_id']);
+
+        $export = new SiswaExport($siswa, $this->validasiPeriode($request));
+
+        return Excel::download($export, $export->namaFile());
+    }
+
+    /**
+     * Arsip satu tahun kalender (dua sheet, semua status).
+     */
     public function export(Request $request)
     {
         $validated = $request->validate([
@@ -53,5 +106,19 @@ class BackupController extends Controller
             new BackupTahunanExport($tahun),
             "backup-veritas-{$tahun}.xlsx"
         );
+    }
+
+    /**
+     * Format periode "Y-m"; nilai lain dianggap kosong.
+     */
+    private function validasiPeriode(Request $request): ?string
+    {
+        $periode = $request->query('periode');
+
+        if (! is_string($periode) || ! preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $periode)) {
+            return null;
+        }
+
+        return $periode;
     }
 }

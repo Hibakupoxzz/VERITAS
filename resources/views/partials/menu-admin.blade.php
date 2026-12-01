@@ -117,12 +117,18 @@
         <i class="fa-solid fa-user-shield"></i>
         <span>Manajemen Akun</span>
     </a>
+
+    <a href="{{ route('siswa.akun.index') }}"
+       class="{{ request()->routeIs('siswa.akun.*') ? 'active' : '' }}">
+        <i class="fa-solid fa-key"></i>
+        <span>Password Akun Siswa</span>
+    </a>
 @endif
 
 <a href="{{ route('backup.index') }}"
    class="{{ request()->routeIs('backup.*') ? 'active' : '' }}">
     <i class="fa-solid fa-file-export"></i>
-    <span>Backup Data Tahunan</span>
+    <span>Backup &amp; Export Data</span>
 </a>
 
 

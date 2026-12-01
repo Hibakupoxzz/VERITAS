@@ -7,6 +7,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LaporPelanggaranController;
 use App\Http\Controllers\PelanggaranController;
 use App\Http\Controllers\PrestasiController;
+use App\Http\Controllers\SiswaAkunController;
 use App\Http\Controllers\SiswaController;
 use App\Http\Controllers\SiswaPortalController;
 use Illuminate\Support\Facades\Route;
@@ -93,6 +94,8 @@ Route::middleware(['auth', 'ensure_not_siswa'])->group(function () {
             ->name('siswa.template');
         Route::post('/siswa/import', [SiswaController::class, 'import'])
             ->name('siswa.import');
+        Route::get('/siswa/{siswa}/export', [SiswaController::class, 'export'])
+            ->name('siswa.export');
         Route::get('/search-siswa', [SiswaController::class, 'search'])
             ->name('siswa.search');
         Route::resource('siswa', SiswaController::class);
@@ -124,6 +127,10 @@ Route::middleware(['auth', 'ensure_not_siswa'])->group(function () {
         // ========================================================
         Route::get('/backup', [BackupController::class, 'index'])
             ->name('backup.index');
+        Route::get('/backup/export/periode', [BackupController::class, 'exportPeriode'])
+            ->name('backup.export.periode');
+        Route::get('/backup/export/siswa', [BackupController::class, 'exportSiswa'])
+            ->name('backup.export.siswa');
         Route::get('/backup/export', [BackupController::class, 'export'])
             ->name('backup.export');
 
@@ -141,6 +148,19 @@ Route::middleware(['auth', 'ensure_not_siswa'])->group(function () {
             Route::resource('account', AccountController::class)
                 ->except(['show'])
                 ->parameters(['account' => 'account']);
+
+            // ====================================================
+            // Akun Siswa — ganti password akun login siswa
+            // (akun siswa dibuat otomatis dari Data Siswa)
+            // ====================================================
+            Route::get('/siswa-akun', [SiswaAkunController::class, 'index'])
+                ->name('siswa.akun.index');
+            Route::post('/siswa-akun/reset-semua', [SiswaAkunController::class, 'resetSemua'])
+                ->name('siswa.akun.reset-semua');
+            Route::put('/siswa-akun/{siswa}/password', [SiswaAkunController::class, 'updatePassword'])
+                ->name('siswa.akun.password');
+            Route::post('/siswa-akun/{siswa}/reset', [SiswaAkunController::class, 'resetPassword'])
+                ->name('siswa.akun.reset');
         });
     });
 });

@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Backup Data Tahunan')
-@section('page_title', 'Backup Data Tahunan')
+@section('title', 'Backup & Export Data')
+@section('page_title', 'Backup & Export Data')
 
 @section('styles')
 @include('partials.ui')
@@ -47,6 +47,36 @@
     font-size: var(--fs-sm);
     line-height: var(--lh-relaxed);
 }
+
+/*
+ * Baris dua kolom untuk form export. Memakai grid sendiri, bukan
+ * .bk-grid (yang dibuat untuk kartu statistik auto-fit), supaya
+ * kedua kartu tetap sejajar di desktop dan menumpuk di HP.
+ */
+.bk-forms {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-7);
+    align-items: start;
+    margin-bottom: var(--sp-8);
+}
+
+.bk-forms .pv-card {
+    margin-bottom: 0;
+    height: 100%;
+}
+
+@media (max-width: 900px) {
+    .bk-forms {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 576px) {
+    .bk-body {
+        padding: var(--sp-7);
+    }
+}
 @endsection
 
 @section('content')
@@ -56,8 +86,8 @@
         <i class="fa-solid fa-file-export"></i>
     </div>
     <div class="pv-page-headtext">
-        <h1 class="pv-page-title">Backup Data Tahunan</h1>
-        <p class="pv-page-sub">Unduh seluruh pelanggaran &amp; prestasi dalam satu tahun (all time per tahun).</p>
+        <h1 class="pv-page-title">Backup &amp; Export Data</h1>
+        <p class="pv-page-sub">Unduh rekap per periode, data satu siswa, atau arsip tahunan dalam format Excel (.xlsx).</p>
     </div>
 </div>
 
@@ -76,11 +106,109 @@
     </div>
 </div>
 
+<div class="bk-forms">
+
+    {{-- =========================================================
+         EXPORT PER PERIODE (rekap pelanggaran)
+    ========================================================= --}}
+    <div class="pv-card">
+        <div class="bk-body">
+            <div class="pv-section-label">
+                <i class="fa-solid fa-calendar-days"></i>
+                Export Per Periode
+            </div>
+
+            <form action="{{ route('backup.export.periode') }}" method="GET">
+                <div class="pv-field">
+                    <label class="pv-label" for="periodeRekap">Periode (Bulan)</label>
+
+                    <select id="periodeRekap" name="periode" class="pv-select">
+                        @foreach($periodeList as $periode)
+                            <option value="{{ $periode['value'] }}" @selected($periode['value'] === $defaultPeriode)>
+                                {{ $periode['label'] }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="form-footer">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fa-solid fa-download"></i>
+                        Unduh Rekap Pelanggaran
+                    </button>
+                </div>
+            </form>
+
+            <p class="bk-note">
+                Satu sheet berisi seluruh pelanggaran <strong>terverifikasi</strong>
+                pada bulan yang dipilih, lengkap dengan NISN, kelas, kategori, dan poin.
+            </p>
+        </div>
+    </div>
+
+    {{-- =========================================================
+         EXPORT DATA SATU SISWA (pelanggaran + prestasi)
+    ========================================================= --}}
+    <div class="pv-card">
+        <div class="bk-body">
+            <div class="pv-section-label">
+                <i class="fa-solid fa-user-graduate"></i>
+                Export Data Satu Siswa
+            </div>
+
+            <form action="{{ route('backup.export.siswa') }}" method="GET">
+                <div class="pv-field">
+                    <label class="pv-label" for="siswaExport">Siswa</label>
+
+                    <select id="siswaExport" name="siswa_id" class="pv-select" required>
+                        <option value="">— Pilih siswa —</option>
+                        @foreach($siswas as $s)
+                            <option value="{{ $s->id }}">
+                                {{ $s->nama }} · {{ $s->nisn }}@if($s->kelas) · {{ $s->kelas }}@endif
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="pv-field">
+                    <label class="pv-label" for="periodeSiswa">Periode (Bulan)</label>
+
+                    <select id="periodeSiswa" name="periode" class="pv-select">
+                        <option value="">Semua Periode</option>
+                        @foreach($periodeList as $periode)
+                            <option value="{{ $periode['value'] }}" @selected($periode['value'] === $defaultPeriode)>
+                                {{ $periode['label'] }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="form-footer">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fa-solid fa-file-excel"></i>
+                        Unduh Data Siswa (XLSX)
+                    </button>
+                </div>
+            </form>
+
+            <p class="bk-note">
+                File berisi tiga sheet: <strong>Ringkasan</strong> (identitas &amp; saldo poin),
+                <strong>Pelanggaran</strong> (semua status), dan <strong>Prestasi</strong> —
+                hanya untuk periode yang dipilih.
+            </p>
+        </div>
+    </div>
+
+</div>
+
+{{-- =========================================================
+     ARSIP TAHUNAN
+========================================================= --}}
 <div class="pv-card">
     <div class="bk-body">
         <div class="pv-section-label">
-            <i class="fa-solid fa-calendar-days"></i>
-            Pilih Tahun
+            <i class="fa-solid fa-box-archive"></i>
+            Arsip Tahunan (Semua Siswa)
         </div>
 
         <form action="{{ route('backup.export') }}" method="GET">
@@ -104,9 +232,9 @@
             </div>
 
             <div class="form-footer">
-                <button type="submit" class="btn btn-primary">
+                <button type="submit" class="btn btn-secondary">
                     <i class="fa-solid fa-download"></i>
-                    Unduh Backup (Excel)
+                    Unduh Backup Tahunan (Excel)
                 </button>
             </div>
         </form>

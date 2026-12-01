@@ -111,6 +111,7 @@ class EnsureCanManage
                 $allowedRoutes[] = 'pelanggaran.export.harian';
                 $allowedRoutes[] = 'pelanggaran.export.mingguan';
                 $allowedRoutes[] = 'pelanggaran.export.bulanan';
+                $allowedRoutes[] = 'siswa.export';
             }
 
             if (in_array($routeName, $allowedRoutes)) {
