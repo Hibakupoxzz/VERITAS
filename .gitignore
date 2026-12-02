@@ -25,3 +25,7 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Berkas hasil export berisi data pribadi siswa (NIS, nama,
+# password awal). Jangan pernah ikut ter-commit.
+/daftar_akun_siswa.xlsx
