@@ -9,6 +9,24 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureCanManage
 {
     /**
+     * Halaman backup & export data (.xlsx).
+     *
+     * Satu daftar dipakai PDS, BK, dan unsur pimpinan supaya menu,
+     * URL, dan tombol export tidak pernah berbeda antar peran.
+     * Super Admin / pemegang akses penuh tidak butuh daftar ini
+     * karena sudah dibuka di awal handle().
+     *
+     * @var array<int, string>
+     */
+    private const ROUTE_BACKUP = [
+        'backup.index',
+        'backup.export.periode',
+        'backup.export.siswa',
+        'backup.export',
+        'siswa.export',
+    ];
+
+    /**
      * Handle an incoming request.
      * Mencegah role 'walas' mengakses menu manajemen (Data Siswa, Data Pelanggaran BK/PDS, Prestasi, dll).
      * KECUALI route read-only tertentu yang diizinkan (lihat pelanggaran & prestasi kelasnya).
@@ -111,7 +129,16 @@ class EnsureCanManage
                 $allowedRoutes[] = 'pelanggaran.export.harian';
                 $allowedRoutes[] = 'pelanggaran.export.mingguan';
                 $allowedRoutes[] = 'pelanggaran.export.bulanan';
-                $allowedRoutes[] = 'siswa.export';
+            }
+
+            /*
+             * Backup & export data (rekap per periode, data satu siswa,
+             * arsip tahunan) terbuka untuk unsur pimpinan, sejalan
+             * dengan PDS dan BK. Menu sidebar-nya ada di blok
+             * "Monitoring" pada layout.
+             */
+            if ($user->isPimpinan()) {
+                $allowedRoutes = array_merge($allowedRoutes, self::ROUTE_BACKUP);
             }
 
             if (in_array($routeName, $allowedRoutes)) {
@@ -145,6 +172,15 @@ class EnsureCanManage
                 return redirect()->route('pelanggaran.index')
                     ->with('error', 'Akses dibatasi. Guru BK hanya dapat melaporkan pelanggaran (via menu Lapor) dan mengelola prestasi.');
             }
+
+            /*
+             * Backup & export data dibuka eksplisit (bukan karena
+             * jatuh ke return $next() di akhir) supaya aturannya
+             * terbaca dan sama dengan PDS & pimpinan.
+             */
+            if (in_array($routeName, self::ROUTE_BACKUP, true)) {
+                return $next($request);
+            }
         }
 
         // 3. PDS: Bisa acc pelanggaran & report, tapi TIDAK BISA mengelola prestasi
@@ -163,6 +199,11 @@ class EnsureCanManage
             if (in_array($routeName, $forbiddenPdsRoutes)) {
                 return redirect()->route('prestasi.index')
                     ->with('error', 'Akses dibatasi. Guru PDS tidak dapat mengelola prestasi.');
+            }
+
+            // Backup & export data — lihat ROUTE_BACKUP.
+            if (in_array($routeName, self::ROUTE_BACKUP, true)) {
+                return $next($request);
             }
         }
 

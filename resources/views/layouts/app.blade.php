@@ -1671,6 +1671,7 @@
         'account.create' => ['Sistem', 'account.index', 'fa-user-shield'],
         'account.edit' => ['Sistem', 'account.index', 'fa-user-shield'],
         'account.password.edit' => ['Sistem', 'account.index', 'fa-key'],
+        'siswa.akun.index' => ['Sistem', 'account.index', 'fa-key'],
 
         // --- Tanpa induk ---
         'leaderboard' => ['Leaderboard', null, 'fa-ranking-star'],
@@ -1690,10 +1691,11 @@
         'pds' => ['dashboard', 'pelanggaran.index', 'pelanggaran.pending', 'pelanggaran.show',
             'pelanggaran.create', 'lapor.index', 'lapor.riwayat', 'siswa.index',
             'siswa.show', 'siswa.create', 'siswa.edit', 'prestasi.index',
-            'leaderboard', 'prestasi.show'],
+            'leaderboard', 'prestasi.show', 'backup.index', 'siswa.export'],
         'bk' => ['dashboard', 'pelanggaran.index', 'pelanggaran.pending', 'pelanggaran.show',
             'lapor.index', 'lapor.riwayat', 'siswa.index', 'siswa.show',
-            'siswa.create', 'siswa.edit', 'prestasi.index', 'leaderboard', 'prestasi.show'],
+            'siswa.create', 'siswa.edit', 'prestasi.index', 'leaderboard', 'prestasi.show',
+            'backup.index', 'siswa.export'],
         /*
          * Guru biasa TIDAK diberi Data Pelanggaran: daftar pelanggaran
          * dan rinciannya memuat data pribadi siswa.
@@ -1710,7 +1712,8 @@
         'pimpinan' => ['lapor.index', 'lapor.riwayat', 'siswa.index',
             'pelanggaran.index', 'pelanggaran.show',
             'pelanggaran.pending', 'pelanggaran.create',
-            'prestasi.index', 'leaderboard', 'prestasi.show'],
+            'prestasi.index', 'leaderboard', 'prestasi.show',
+            'backup.index', 'siswa.export'],
         'walas' => ['lapor.index', 'lapor.riwayat', 'pelanggaran.index', 'pelanggaran.show',
             'prestasi.index', 'leaderboard', 'prestasi.show'],
     ];
@@ -1994,6 +1997,19 @@
                     <span>Leaderboard</span>
                 </a>
 
+                {{-- BACKUP & EXPORT DATA --}}
+                @if(auth()->user()->isPimpinan())
+                    <div class="menu-title">
+                        Sistem
+                    </div>
+
+                    <a href="{{ route('backup.index') }}"
+                       class="{{ request()->routeIs('backup.*') ? 'active' : '' }}">
+                        <i class="fa-solid fa-file-export"></i>
+                        <span>Backup &amp; Export Data</span>
+                    </a>
+                @endif
+
             @elseif(auth()->check() && auth()->user()->isBk())
 
                 {{-- =================================================
@@ -2081,6 +2097,17 @@
                     </div>
                 @endif
 
+                {{-- BACKUP & EXPORT DATA --}}
+                <div class="menu-title">
+                    Sistem
+                </div>
+
+                <a href="{{ route('backup.index') }}"
+                   class="{{ request()->routeIs('backup.*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-file-export"></i>
+                    <span>Backup &amp; Export Data</span>
+                </a>
+
             @elseif(auth()->check() && auth()->user()->isPds())
 
                 {{-- =================================================
@@ -2164,6 +2191,17 @@
                         @endforeach
                     </div>
                 @endif
+
+                {{-- BACKUP & EXPORT DATA --}}
+                <div class="menu-title">
+                    Sistem
+                </div>
+
+                <a href="{{ route('backup.index') }}"
+                   class="{{ request()->routeIs('backup.*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-file-export"></i>
+                    <span>Backup &amp; Export Data</span>
+                </a>
 
             @else
 

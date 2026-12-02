@@ -34,7 +34,7 @@
         </div>
 
         <div class="sd-actions">
-            @if(auth()->user()->canVerify() || auth()->user()->hasFullAccess())
+            @if(auth()->user()->canVerify() || auth()->user()->hasFullAccess() || auth()->user()->isPimpinan())
                 <form action="{{ route('siswa.export', $siswa->id) }}" method="GET" class="sd-export">
                     <select name="periode" class="sd-export-select" aria-label="Periode export">
                         <option value="">Semua Periode</option>
