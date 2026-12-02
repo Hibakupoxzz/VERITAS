@@ -127,6 +127,8 @@ Route::middleware(['auth', 'ensure_not_siswa'])->group(function () {
         // ========================================================
         Route::get('/backup', [BackupController::class, 'index'])
             ->name('backup.index');
+        Route::get('/backup/export/rekap', [BackupController::class, 'exportRekap'])
+            ->name('backup.export.rekap');
         Route::get('/backup/export/harian', [BackupController::class, 'exportHarian'])
             ->name('backup.export.harian');
         Route::get('/backup/export/mingguan', [BackupController::class, 'exportMingguan'])

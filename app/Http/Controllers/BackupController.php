@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exports\BackupTahunanExport;
+use App\Exports\Concerns\RentangPeriode;
 use App\Exports\PelanggaranBulananExport;
 use App\Exports\PelanggaranHarianExport;
 use App\Exports\PelanggaranMingguanExport;
@@ -52,6 +53,8 @@ class BackupController extends Controller
             'totalPrestasi' => Prestasi::count(),
             'periodeList' => $periodeList,
             'defaultPeriode' => $periodeTerpilih ?? now()->format('Y-m'),
+            'rentangHarian' => RentangPeriode::labelTanggal(now()),
+            'rentangMingguan' => RentangPeriode::labelRentangMinggu(),
         ]);
     }
 
@@ -118,6 +121,23 @@ class BackupController extends Controller
         $export = new SiswaExport($siswa, $this->validasiPeriode($request));
 
         return Excel::download($export, $export->namaFile());
+    }
+
+    /**
+     * Satu pintu untuk rekap pelanggaran.
+     *
+     * Halaman Backup memakai satu form dengan pilihan rentang
+     * (Hari Ini / Minggu Ini / Pilih Bulan), lalu diarahkan ke
+     * pengekspor yang sesuai. Route terpisah per rentang tetap
+     * dipertahankan untuk tautan lama.
+     */
+    public function exportRekap(Request $request)
+    {
+        return match ($request->query('rentang')) {
+            'mingguan' => $this->exportMingguan(),
+            'bulanan' => $this->exportPeriode($request),
+            default => $this->exportHarian(),
+        };
     }
 
     /**

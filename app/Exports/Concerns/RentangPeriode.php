@@ -91,6 +91,48 @@ trait RentangPeriode
     }
 
     /**
+     * Rentang minggu berjalan dalam Bahasa Indonesia, mis.
+     * "30 Nov – 6 Des 2026".
+     */
+    public static function labelRentangMinggu(?Carbon $acuan = null): string
+    {
+        $acuan ??= Carbon::now();
+
+        $awal = $acuan->copy()->startOfWeek();
+        $akhir = $acuan->copy()->endOfWeek();
+
+        // Tahun hanya ditulis di ujung rentang.
+        return self::labelTanggal($awal, false).' – '.self::labelTanggal($akhir);
+    }
+
+    /**
+     * Tanggal dalam Bahasa Indonesia tanpa bergantung pada locale
+     * aplikasi (default "en"), mis. "Rabu, 2 Des 2026".
+     */
+    public static function labelTanggal(Carbon $tanggal, bool $denganTahun = true): string
+    {
+        $hari = [
+            1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu', 4 => 'Kamis',
+            5 => 'Jumat', 6 => 'Sabtu', 7 => 'Minggu',
+        ];
+
+        $bulan = [
+            1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr',
+            5 => 'Mei', 6 => 'Jun', 7 => 'Jul', 8 => 'Agu',
+            9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des',
+        ];
+
+        $teks = ($hari[(int) $tanggal->dayOfWeekIso] ?? '').', '
+            .$tanggal->day.' '.($bulan[(int) $tanggal->month] ?? $tanggal->format('M'));
+
+        if ($denganTahun) {
+            $teks .= ' '.$tanggal->year;
+        }
+
+        return $teks;
+    }
+
+    /**
      * Daftar pilihan periode untuk form export: 24 bulan terakhir
      * ditambah bulan-bulan yang benar-benar punya data (bila lebih
      * lama), terbaru di atas.

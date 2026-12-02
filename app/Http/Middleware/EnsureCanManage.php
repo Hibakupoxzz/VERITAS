@@ -20,6 +20,7 @@ class EnsureCanManage
      */
     private const ROUTE_BACKUP = [
         'backup.index',
+        'backup.export.rekap',
         'backup.export.harian',
         'backup.export.mingguan',
         'backup.export.bulanan',

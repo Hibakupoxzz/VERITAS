@@ -76,6 +76,9 @@ class AksesBackupExportTest extends TestCase
             $siswa = Siswa::first();
             $urls = [
                 'halaman backup' => route('backup.index'),
+                'rekap hari ini' => route('backup.export.rekap'),
+                'rekap minggu ini' => route('backup.export.rekap', ['rentang' => 'mingguan']),
+                'rekap per bulan' => route('backup.export.rekap', ['rentang' => 'bulanan', 'periode' => '2026-11']),
                 'export hari ini' => route('backup.export.harian'),
                 'export minggu ini' => route('backup.export.mingguan'),
                 'export per periode' => route('backup.export.bulanan', ['periode' => '2026-11']),
