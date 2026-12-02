@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Exports\BackupTahunanExport;
 use App\Exports\PelanggaranBulananExport;
+use App\Exports\PelanggaranHarianExport;
+use App\Exports\PelanggaranMingguanExport;
 use App\Exports\SiswaExport;
 use App\Models\Pelanggaran;
 use App\Models\Prestasi;
@@ -15,10 +17,10 @@ use Maatwebsite\Excel\Facades\Excel;
 /**
  * Backup data.
  *
- * Tiga jenis unduhan:
- *  - rekap pelanggaran per periode (bulan) → satu sheet
- *  - data satu siswa (pelanggaran + prestasi) per periode → tiga sheet
- *  - arsip satu tahun kalender → dua sheet
+ * Semua unduhan .xlsx ada di sini:
+ *  - rekap pelanggaran harian / mingguan / per periode
+ *  - data satu siswa (pelanggaran + prestasi) per periode
+ *  - arsip satu tahun kalender
  */
 class BackupController extends Controller
 {
@@ -55,10 +57,38 @@ class BackupController extends Controller
     }
 
     /**
+     * Export pelanggaran hari ini.
+     *
+     * Pindah dari halaman Data Pelanggaran: hijrah ke sini bersama
+     * mingguan & bulanan supaya semua unduhan ada di satu tempat.
+     */
+    public function exportHarian()
+    {
+        return Excel::download(
+            new PelanggaranHarianExport,
+            'pelanggaran-harian-'.now()->format('Y-m-d').'.xlsx'
+        );
+    }
+
+    /**
+     * Export pelanggaran minggu ini (Senin–Minggu).
+     */
+    public function exportMingguan()
+    {
+        $awal = now()->startOfWeek();
+        $akhir = now()->endOfWeek();
+
+        return Excel::download(
+            new PelanggaranMingguanExport,
+            'pelanggaran-mingguan-'.$awal->format('Y-m-d').'_'.$akhir->format('Y-m-d').'.xlsx'
+        );
+    }
+
+    /**
      * Export rekap pelanggaran untuk satu periode (bulan).
      *
      * ?periode=Y-m (default: bulan berjalan). Hanya pelanggaran
-     * terverifikasi, sama seperti export bulanan di Data Pelanggaran.
+     * terverifikasi, sama seperti export harian & mingguan.
      */
     public function exportPeriode(Request $request)
     {
@@ -110,10 +140,13 @@ class BackupController extends Controller
 
     /**
      * Format periode "Y-m"; nilai lain dianggap kosong.
+     *
+     * `bulan` diterima sebagai alias `periode` karena rute lama
+     * (pelanggaran.export.bulanan) memakai nama parameter itu.
      */
     private function validasiPeriode(Request $request): ?string
     {
-        $periode = $request->query('periode');
+        $periode = $request->query('periode') ?? $request->query('bulan');
 
         if (! is_string($periode) || ! preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $periode)) {
             return null;

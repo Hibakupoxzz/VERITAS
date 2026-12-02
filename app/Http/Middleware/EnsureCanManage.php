@@ -20,10 +20,17 @@ class EnsureCanManage
      */
     private const ROUTE_BACKUP = [
         'backup.index',
+        'backup.export.harian',
+        'backup.export.mingguan',
+        'backup.export.bulanan',
         'backup.export.periode',
         'backup.export.siswa',
         'backup.export',
         'siswa.export',
+        // Rute lama: tetap dilayani supaya bookmark lama tidak mati.
+        'pelanggaran.export.harian',
+        'pelanggaran.export.mingguan',
+        'pelanggaran.export.bulanan',
     ];
 
     /**
@@ -126,9 +133,6 @@ class EnsureCanManage
                 $allowedRoutes[] = 'pelanggaran.edit';
                 $allowedRoutes[] = 'pelanggaran.update';
                 $allowedRoutes[] = 'pelanggaran.destroy';
-                $allowedRoutes[] = 'pelanggaran.export.harian';
-                $allowedRoutes[] = 'pelanggaran.export.mingguan';
-                $allowedRoutes[] = 'pelanggaran.export.bulanan';
             }
 
             /*

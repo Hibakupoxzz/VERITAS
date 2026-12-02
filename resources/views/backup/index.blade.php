@@ -49,6 +49,24 @@
 }
 
 /*
+ * Tombol cepat (Hari Ini / Minggu Ini) di bawah form periode.
+ * Diletakkan di baris sendiri supaya tidak bercampur dengan
+ * tombol submit utama di kanan bawah form.
+ */
+.bk-quick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-4);
+    margin-top: var(--sp-4);
+    padding-top: var(--sp-7);
+    border-top: 1px dashed var(--c-border);
+}
+
+.bk-quick .btn {
+    flex: 1 1 140px;
+}
+
+/*
  * Baris dua kolom untuk form export. Memakai grid sendiri, bukan
  * .bk-grid (yang dibuat untuk kartu statistik auto-fit), supaya
  * kedua kartu tetap sejajar di desktop dan menumpuk di HP.
@@ -115,10 +133,10 @@
         <div class="bk-body">
             <div class="pv-section-label">
                 <i class="fa-solid fa-calendar-days"></i>
-                Export Per Periode
+                Export Pelanggaran
             </div>
 
-            <form action="{{ route('backup.export.periode') }}" method="GET">
+            <form action="{{ route('backup.export.bulanan') }}" method="GET">
                 <div class="pv-field">
                     <label class="pv-label" for="periodeRekap">Periode (Bulan)</label>
 
@@ -134,14 +152,28 @@
                 <div class="form-footer">
                     <button type="submit" class="btn btn-primary">
                         <i class="fa-solid fa-download"></i>
-                        Unduh Rekap Pelanggaran
+                        Unduh Per Periode
                     </button>
                 </div>
             </form>
 
+            <div class="bk-quick">
+                <a href="{{ route('backup.export.harian') }}" class="btn btn-secondary">
+                    <i class="fa-solid fa-file-export"></i>
+                    Hari Ini
+                </a>
+
+                <a href="{{ route('backup.export.mingguan') }}" class="btn btn-secondary">
+                    <i class="fa-solid fa-file-export"></i>
+                    Minggu Ini
+                </a>
+            </div>
+
             <p class="bk-note">
-                Satu sheet berisi seluruh pelanggaran <strong>terverifikasi</strong>
-                pada bulan yang dipilih, lengkap dengan NISN, kelas, kategori, dan poin.
+                Semua file memuat pelanggaran <strong>terverifikasi</strong> saja,
+                lengkap dengan NISN, kelas, kategori, dan poin.
+                Tombol <strong>Hari Ini</strong> dan <strong>Minggu Ini</strong>
+                memakai tanggal saat file diunduh.
             </p>
         </div>
     </div>

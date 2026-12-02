@@ -107,20 +107,10 @@
         </div>
 
         @if(!$isWalas)
-        <div class="pg-exports">
-            <a href="{{ route('pelanggaran.export.harian') }}" class="pg-btn pg-btn-outline">
-                <i class="fa-solid fa-file-export"></i>
-                <span>Export Hari Ini</span>
-            </a>
-            <a href="{{ route('pelanggaran.export.mingguan') }}" class="pg-btn pg-btn-outline">
-                <i class="fa-solid fa-file-export"></i>
-                <span>Export Mingguan</span>
-            </a>
-            <a href="{{ route('pelanggaran.export.bulanan') }}" class="pg-btn pg-btn-outline">
-                <i class="fa-solid fa-file-export"></i>
-                <span>Export Bulanan</span>
-            </a>
-        </div>
+        <a href="{{ route('backup.index') }}" class="pg-btn pg-btn-outline">
+            <i class="fa-solid fa-file-export"></i>
+            <span>Export &amp; Backup</span>
+        </a>
         @endif
 
     </div>
@@ -767,12 +757,6 @@
     box-shadow:0 0 0 3px rgba(110,15,6,.12);
 }
 
-.pelanggaran-page .pg-exports{
-    display:flex;
-    gap:8px;
-    flex-wrap:wrap;
-}
-
 .pelanggaran-page .pg-result-info{
     margin:0 2px 10px;
     color:#6b7280;
@@ -1235,17 +1219,6 @@
         width:100%;
     }
 
-    .pelanggaran-page .pg-exports{
-        display:grid;
-        grid-template-columns:1fr 1fr;
-        width:100%;
-    }
-
-    .pelanggaran-page .pg-exports .pg-btn{
-        padding:0 10px;
-        font-size:12px;
-    }
-
     /* kartu */
     .pelanggaran-page .pg-mcard{
         display:flex;
@@ -1339,10 +1312,6 @@
 @media(max-width:380px){
 
     .pelanggaran-page .pg-mactions{
-        grid-template-columns:1fr;
-    }
-
-    .pelanggaran-page .pg-exports{
         grid-template-columns:1fr;
     }
 

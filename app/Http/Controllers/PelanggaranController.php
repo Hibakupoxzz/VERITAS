@@ -2,9 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Exports\PelanggaranBulananExport;
-use App\Exports\PelanggaranHarianExport;
-use App\Exports\PelanggaranMingguanExport;
 use App\Models\AturanPelanggaran;
 use App\Models\Pelanggaran;
 use App\Models\Siswa;
@@ -12,7 +9,6 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Maatwebsite\Excel\Facades\Excel;
 
 class PelanggaranController extends Controller
 {
@@ -494,44 +490,11 @@ class PelanggaranController extends Controller
     }
 
     /**
-     * Export harian
-     */
-    public function exportHarian()
-    {
-        return Excel::download(
-            new PelanggaranHarianExport,
-            'pelanggaran-harian.xlsx'
-        );
-    }
-
-    /**
-     * Export mingguan
-     */
-    public function exportMingguan()
-    {
-        return Excel::download(
-            new PelanggaranMingguanExport,
-            'pelanggaran-mingguan.xlsx'
-        );
-    }
-
-    /**
-     * Export bulanan.
-     *
-     * ?bulan=Y-m (default: bulan berjalan).
-     */
-    public function exportBulanan(Request $request)
-    {
-        $bulan = $request->query('bulan');
-
-        return Excel::download(
-            new PelanggaranBulananExport($bulan),
-            'pelanggaran-bulanan-'.($bulan ?: now()->format('Y-m')).'.xlsx'
-        );
-    }
-
-    /**
      * Approve (Verifikasi) laporan dari Walas.
+     *
+     * Export harian / mingguan / bulanan sudah pindah ke
+     * BackupController; rute lama di routes/web.php hanya
+     * mengalihkan ke halaman Backup.
      */
     public function approve(Request $request, string $id)
     {

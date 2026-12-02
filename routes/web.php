@@ -105,11 +105,11 @@ Route::middleware(['auth', 'ensure_not_siswa'])->group(function () {
             ->name('pelanggaran.approve');
         Route::post('/pelanggaran/{id}/reject', [PelanggaranController::class, 'reject'])
             ->name('pelanggaran.reject');
-        Route::get('/pelanggaran/export/harian', [PelanggaranController::class, 'exportHarian'])
+        Route::get('/pelanggaran/export/harian', [BackupController::class, 'exportHarian'])
             ->name('pelanggaran.export.harian');
-        Route::get('/pelanggaran/export/mingguan', [PelanggaranController::class, 'exportMingguan'])
+        Route::get('/pelanggaran/export/mingguan', [BackupController::class, 'exportMingguan'])
             ->name('pelanggaran.export.mingguan');
-        Route::get('/pelanggaran/export/bulanan', [PelanggaranController::class, 'exportBulanan'])
+        Route::get('/pelanggaran/export/bulanan', [BackupController::class, 'exportPeriode'])
             ->name('pelanggaran.export.bulanan');
         Route::get('/pelanggaran/pending', [PelanggaranController::class, 'pending'])
             ->name('pelanggaran.pending');
@@ -127,6 +127,12 @@ Route::middleware(['auth', 'ensure_not_siswa'])->group(function () {
         // ========================================================
         Route::get('/backup', [BackupController::class, 'index'])
             ->name('backup.index');
+        Route::get('/backup/export/harian', [BackupController::class, 'exportHarian'])
+            ->name('backup.export.harian');
+        Route::get('/backup/export/mingguan', [BackupController::class, 'exportMingguan'])
+            ->name('backup.export.mingguan');
+        Route::get('/backup/export/bulanan', [BackupController::class, 'exportPeriode'])
+            ->name('backup.export.bulanan');
         Route::get('/backup/export/periode', [BackupController::class, 'exportPeriode'])
             ->name('backup.export.periode');
         Route::get('/backup/export/siswa', [BackupController::class, 'exportSiswa'])
