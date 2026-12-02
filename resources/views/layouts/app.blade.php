@@ -1582,6 +1582,9 @@
         @yield('styles')
 
     </style>
+
+    {{-- Style dari partial yang di-push halaman (mis. pencarian siswa) --}}
+    @stack('siswa-search-styles')
 </head>
 
 
@@ -2609,6 +2612,7 @@
 
 @yield('scripts')
 
+@stack('siswa-search-scripts')
 
 </body>
 </html>

@@ -66,6 +66,20 @@
     flex: 1 1 140px;
 }
 
+/* Petunjuk wajib pilih siswa + status galat saat submit tanpa siswa */
+.bk-required {
+    display: block;
+    margin-top: var(--sp-3);
+    color: var(--c-text-muted);
+    font-size: var(--fs-sm);
+    line-height: var(--lh-normal);
+}
+
+.bk-required.is-error {
+    color: var(--c-badge-danger-text);
+    font-weight: var(--fw-semibold);
+}
+
 /*
  * Baris dua kolom untuk form export. Memakai grid sendiri, bukan
  * .bk-grid (yang dibuat untuk kartu statistik auto-fit), supaya
@@ -188,18 +202,19 @@
                 Export Data Satu Siswa
             </div>
 
-            <form action="{{ route('backup.export.siswa') }}" method="GET">
+            <form action="{{ route('backup.export.siswa') }}" method="GET" id="formExportSiswa">
                 <div class="pv-field">
-                    <label class="pv-label" for="siswaExport">Siswa</label>
+                    <label class="pv-label">Siswa</label>
 
-                    <select id="siswaExport" name="siswa_id" class="pv-select" required>
-                        <option value="">— Pilih siswa —</option>
-                        @foreach($siswas as $s)
-                            <option value="{{ $s->id }}">
-                                {{ $s->nama }} · {{ $s->nisn }}@if($s->kelas) · {{ $s->kelas }}@endif
-                            </option>
-                        @endforeach
-                    </select>
+                    @include('partials.siswa-search', [
+                        'prefix' => 'export',
+                        'placeholder' => 'Cari nama atau NISN siswa',
+                        'hint' => 'Ketik minimal 2 huruf, lalu pilih siswa dari daftar.',
+                    ])
+
+                    <span class="bk-required" id="exportSiswaHint">
+                        Pilih siswa terlebih dahulu untuk mengunduh.
+                    </span>
                 </div>
 
                 <div class="pv-field">
@@ -232,6 +247,34 @@
     </div>
 
 </div>
+
+@push('siswa-search-scripts')
+    <script>
+    (function () {
+        'use strict';
+
+        var form = document.getElementById('formExportSiswa');
+        var siswaId = document.getElementById('exportSiswaId');
+
+        if (!form || !siswaId) { return; }
+
+        form.addEventListener('submit', function (e) {
+            if (!siswaId.value) {
+                e.preventDefault();
+
+                var hint = document.getElementById('exportSiswaHint');
+
+                if (hint) {
+                    hint.classList.add('is-error');
+                    hint.textContent = 'Pilih siswa dari daftar terlebih dahulu.';
+                }
+
+                document.getElementById('exportSearchSiswa').focus();
+            }
+        });
+    })();
+    </script>
+@endpush
 
 {{-- =========================================================
      ARSIP TAHUNAN

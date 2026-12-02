@@ -52,7 +52,6 @@ class BackupController extends Controller
             'totalPrestasi' => Prestasi::count(),
             'periodeList' => $periodeList,
             'defaultPeriode' => $periodeTerpilih ?? now()->format('Y-m'),
-            'siswas' => Siswa::urutKelas()->get(['id', 'nisn', 'nama', 'kelas']),
         ]);
     }
 
