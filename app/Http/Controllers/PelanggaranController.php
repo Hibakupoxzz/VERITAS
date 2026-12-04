@@ -208,9 +208,34 @@ class PelanggaranController extends Controller
             ->orderBy('kode')
             ->get();
 
+        /*
+         * Siswa yang sudah dipilih sebelum validasi gagal.
+         *
+         * `siswa_ids` adalah bentuk baru (satu pelanggaran untuk
+         * beberapa siswa), `siswa_id` dipertahankan agar isian dari
+         * form lama tidak hilang saat dikembalikan.
+         */
+        $idTerpilih = collect(old('siswa_ids', []))
+            ->push(old('siswa_id'))
+            ->filter(fn ($id) => $id !== null && $id !== '')
+            ->unique()
+            ->values();
+
+        $siswaTerpilih = $idTerpilih->isEmpty()
+            ? collect()
+            : Siswa::whereIn('id', $idTerpilih)
+                ->get()
+                ->map(fn (Siswa $s) => [
+                    'id' => $s->id,
+                    'nama' => $s->nama,
+                    'nisn' => $s->nisn,
+                    'kelas' => $s->kelas,
+                ])
+                ->values();
+
         return view(
             'pelanggaran.create',
-            compact('siswas', 'aturanPelanggarans')
+            compact('siswas', 'aturanPelanggarans', 'siswaTerpilih')
         );
     }
 
@@ -220,7 +245,15 @@ class PelanggaranController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'siswa_id' => 'required|exists:siswas,id',
+            /*
+             * Bulk: satu detail pelanggaran dicatat untuk beberapa siswa.
+             * `siswa_id` tunggal tetap diterima supaya pemanggil lama
+             * (mis. test, bookmark, atau form versi sebelumnya) tidak rusak.
+             */
+            'siswa_ids' => 'nullable|array|min:1',
+            'siswa_ids.*' => 'integer|exists:siswas,id',
+            'siswa_id' => 'nullable|integer|exists:siswas,id',
+
             'tanggal' => 'required|date',
 
             // WAJIB: jenis, kategori, dan poin selalu dari master aturan.
@@ -233,12 +266,32 @@ class PelanggaranController extends Controller
             'keterangan' => 'nullable|string',
 
             'foto_bukti' => 'nullable|image|max:5120',
+        ], [
+            'siswa_ids.required' => 'Pilih minimal satu siswa.',
+            'siswa_ids.min' => 'Pilih minimal satu siswa.',
         ]);
+
+        /*
+         * Samakan kedua bentuk input menjadi satu daftar id yang unik.
+         * Urutan dipertahankan agar pesan/penilaian mudah dilacak.
+         */
+        $siswaIds = collect($request->input('siswa_ids', []))
+            ->push($request->input('siswa_id'))
+            ->filter(fn ($id) => $id !== null && $id !== '')
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values();
+
+        if ($siswaIds->isEmpty()) {
+            return back()
+                ->withInput()
+                ->withErrors(['siswa_ids' => 'Pilih minimal satu siswa.']);
+        }
 
         /** @var User $user */
         $user = auth()->user();
 
-        return DB::transaction(function () use ($request, $user) {
+        return DB::transaction(function () use ($request, $user, $siswaIds) {
 
             /*
             |--------------------------------------------------------------------------
@@ -278,23 +331,17 @@ class PelanggaranController extends Controller
             | 100 - 5  = 95
             | 95  - 10 = 85
             |
+            | Dihitung per siswa: dua siswa dengan poin sama bisa punya
+            | saldo berbeda karena riwayatnya berbeda.
             */
-
-            $pelanggaranTerakhir = Pelanggaran::where('siswa_id', $request->siswa_id)
-                ->where('status', 'diverifikasi')
-                ->latest('id')
-                ->first();
-
-            $poinSebelum = $pelanggaranTerakhir
-                ? (int) $pelanggaranTerakhir->poin_sesudah
-                : 100;
-
-            $poinSesudah = max(0, $poinSebelum - $poin);
 
             /*
             |--------------------------------------------------------------------------
             | Upload foto
             |--------------------------------------------------------------------------
+            |
+            | Foto yang sama dipakai untuk semua siswa dalam satu bulk,
+            | jadi file hanya disimpan sekali.
             */
 
             $foto = null;
@@ -310,42 +357,62 @@ class PelanggaranController extends Controller
             |--------------------------------------------------------------------------
             */
 
-            Pelanggaran::create([
-                'siswa_id' => $request->siswa_id,
-                'pelapor_id' => $user->id, // Ditambahkan oleh BK/PDS sendiri
+            $saldoAkhir = [];
 
-                'aturan_pelanggaran_id' => $aturan->id,
+            foreach ($siswaIds as $siswaId) {
+                $pelanggaranTerakhir = Pelanggaran::where('siswa_id', $siswaId)
+                    ->where('status', 'diverifikasi')
+                    ->latest('id')
+                    ->first();
 
-                'tanggal' => $request->tanggal,
+                $poinSebelum = $pelanggaranTerakhir
+                    ? (int) $pelanggaranTerakhir->poin_sesudah
+                    : 100;
 
-                'jenis_pelanggaran' => $namaPelanggaran,
+                $poinSesudah = max(0, $poinSebelum - $poin);
 
-                'kategori' => $kategori,
+                Pelanggaran::create([
+                    'siswa_id' => $siswaId,
+                    'pelapor_id' => $user->id, // Ditambahkan oleh BK/PDS sendiri
 
-                // Tetap simpan angka positif di database
-                'poin' => $poin,
+                    'aturan_pelanggaran_id' => $aturan->id,
 
-                // Saldo
-                'poin_sebelum' => $poinSebelum,
-                'poin_sesudah' => $poinSesudah,
+                    'tanggal' => $request->tanggal,
 
-                // Aturan selalu dipilih, jadi tahap sanksi selalu dimulai dari I
-                'sanksi_tahap' => 1,
+                    'jenis_pelanggaran' => $namaPelanggaran,
 
-                'status' => 'diverifikasi',
-                'diverifikasi_oleh' => $user->id, // Langsung diverifikasi oleh pembuat (BK/PDS)
+                    'kategori' => $kategori,
 
-                'keterangan' => $request->keterangan,
+                    // Tetap simpan angka positif di database
+                    'poin' => $poin,
 
-                'foto_bukti' => $foto,
-            ]);
+                    // Saldo
+                    'poin_sebelum' => $poinSebelum,
+                    'poin_sesudah' => $poinSesudah,
+
+                    // Aturan selalu dipilih, jadi tahap sanksi selalu dimulai dari I
+                    'sanksi_tahap' => 1,
+
+                    'status' => 'diverifikasi',
+                    'diverifikasi_oleh' => $user->id, // Langsung diverifikasi oleh pembuat (BK/PDS)
+
+                    'keterangan' => $request->keterangan,
+
+                    'foto_bukti' => $foto,
+                ]);
+
+                $saldoAkhir[$siswaId] = $poinSesudah;
+            }
+
+            $jumlah = $siswaIds->count();
+
+            $pesan = $jumlah === 1
+                ? "Pelanggaran berhasil ditambahkan. Saldo siswa sekarang {$saldoAkhir[$siswaIds->first()]} poin."
+                : "Pelanggaran berhasil ditambahkan untuk {$jumlah} siswa.";
 
             return redirect()
                 ->route('pelanggaran.index')
-                ->with(
-                    'success',
-                    "Pelanggaran berhasil ditambahkan. Saldo siswa sekarang {$poinSesudah} poin."
-                );
+                ->with('success', $pesan);
         });
     }
 

@@ -85,140 +85,6 @@
 }
 
 
-/* ── Pencarian siswa ── */
-.pv-search-box {
-    position: relative;
-}
-
-.pv-search {
-    position: relative;
-    width: 100%;
-}
-
-.pv-search input {
-    padding-left: 42px;
-}
-
-.pv-search svg {
-    position: absolute;
-    left: 14px;
-    top: 50%;
-    width: 18px;
-    height: 18px;
-    transform: translateY(-50%);
-    stroke: #9ca3af;
-    pointer-events: none;
-}
-
-/* Daftar hasil tampil inline di dalam card (mendorong konten di bawahnya),
-   bukan popup melayang. */
-#hasilSiswa {
-    margin-top: 8px;
-    max-height: 340px;
-    overflow-y: auto;
-    border: 1px solid #e5e7eb;
-    border-radius: 12px;
-    background: #fff;
-}
-
-.pv-siswa-item {
-    display: block;
-    width: 100%;
-    padding: 12px 14px;
-    border: none;
-    border-bottom: 1px solid #f3f4f6;
-    background: #fff;
-    color: #111827;
-    font-family: inherit;
-    font-size: .875rem;
-    text-align: left;
-    cursor: pointer;
-    overflow-wrap: anywhere;
-}
-
-.pv-siswa-item:last-child {
-    border-bottom: none;
-}
-
-.pv-siswa-item:hover,
-.pv-siswa-item:focus-visible {
-    background: #f8fafc;
-    outline: none;
-}
-
-.pv-siswa-item strong {
-    display: block;
-}
-
-.pv-siswa-item small {
-    color: #6b7280;
-}
-
-.pv-siswa-status {
-    padding: 14px;
-    color: #9ca3af;
-    font-size: .8rem;
-    text-align: center;
-}
-
-.pv-selected {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 14px;
-    border: 1px solid #bfdbfe;
-    border-radius: 12px;
-    background: #eff6ff;
-    color: #1e40af;
-}
-
-.pv-selected-avatar {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    flex: 0 0 40px;
-    border-radius: 50%;
-    background: #dbeafe;
-    font-weight: 700;
-}
-
-.pv-selected-text {
-    flex: 1 1 auto;
-    min-width: 0;
-    line-height: 1.45;
-    overflow-wrap: anywhere;
-}
-
-.pv-selected-text strong {
-    display: block;
-    font-size: .9rem;
-}
-
-.pv-selected-text small {
-    font-size: .75rem;
-    opacity: .85;
-}
-
-.pv-selected-change {
-    flex: 0 0 auto;
-    padding: 7px 12px;
-    border: 1px solid #bfdbfe;
-    border-radius: 8px;
-    background: #fff;
-    color: #1d4ed8;
-    font-family: inherit;
-    font-size: .75rem;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.pv-selected-change:hover {
-    background: #dbeafe;
-}
-
-
 /* ── Jenis Pelanggaran: input cari + select ── */
 #cariAturan,
 #aturan_pelanggaran_id {
@@ -441,9 +307,6 @@
     .pv-select,
     .pv-textarea { font-size: 16px; }
 
-    .pv-search svg { left: 12px; width: 16px; height: 16px; }
-    .pv-search input { padding-left: 38px; }
-
     .upload-icon { width: 62px; height: 62px; font-size: 26px; }
     .upload-box { padding: 22px 14px; }
     .upload-actions { flex-direction: column; }
@@ -452,9 +315,6 @@
     .upload-result { flex-direction: column; align-items: center; text-align: center; }
     .file-info { align-items: center; }
     #previewFoto { width: 100%; max-width: 260px; height: auto; max-height: 220px; flex-basis: auto; }
-
-    .pv-selected { flex-wrap: wrap; }
-    .pv-selected-change { width: 100%; }
 
     .pv-bottom-footer { padding-top: 36px; font-size: 12px; }
 }
@@ -509,45 +369,18 @@
 
 
         {{-- =====================================================
-             PILIH SISWA
+             PILIH SISWA (bisa lebih dari satu)
         ====================================================== --}}
         <div class="pv-card pv-card-search">
 
             <div class="pv-section-label">Pilih Siswa</div>
 
-            <input type="hidden" name="siswa_id" id="siswa_id">
-
-            <div class="pv-search-box" id="searchBox">
-
-                <div class="pv-search">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="11" cy="11" r="8"/>
-                        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-                    </svg>
-
-                    <input
-                        type="text"
-                        id="searchSiswa"
-                        class="pv-input"
-                        placeholder="Cari nama atau NISN siswa"
-                        autocomplete="off"
-                        aria-controls="hasilSiswa">
-                </div>
-
-                <div id="hasilSiswa" class="is-hidden" role="listbox"></div>
-
-                <span class="pv-hint">Ketik minimal 2 huruf. Kosongkan jika laporan tidak ditujukan ke siswa tertentu.</span>
-
-            </div>
-
-            <div id="selectedSiswa" class="pv-selected is-hidden">
-                <div class="pv-selected-avatar" id="selectedAvatar"></div>
-                <div class="pv-selected-text">
-                    <strong id="selectedNama"></strong>
-                    <small id="selectedMeta"></small>
-                </div>
-                <button type="button" class="pv-selected-change" id="gantiSiswa">Ganti</button>
-            </div>
+            @include('partials.siswa-multi-search', [
+                'prefix' => 'bulk',
+                'selected' => $siswaTerpilih,
+                'placeholder' => 'Cari nama atau NISN siswa',
+                'hint' => 'Ketik minimal 2 huruf, lalu klik siswa untuk menambah. Detail pelanggaran di bawah akan dicatat untuk semua siswa dalam daftar.',
+            ])
 
         </div>
 
@@ -841,162 +674,6 @@
 
     $('btnPilihGaleri').addEventListener('click', function () {
         openFileDialog(false);
-    });
-
-
-    /* =====================================================
-       CARI SISWA
-       Endpoint dan format respons sama seperti sebelumnya
-       (GET /search-siswa?q=...). Hasil dirender lewat
-       textContent, bukan innerHTML, agar nama siswa yang
-       berisi tanda kutip / tag HTML tidak merusak halaman.
-    ===================================================== */
-
-    var SEARCH_URL = @json(url('/search-siswa'));
-
-    var searchInput = $('searchSiswa');
-    var results     = $('hasilSiswa');
-    var searchBox   = $('searchBox');
-    var siswaId     = $('siswa_id');
-    var selected    = $('selectedSiswa');
-
-    var timer = null;
-    var lastRequest = 0;
-
-    function hideResults() {
-        results.classList.add('is-hidden');
-        results.innerHTML = '';
-    }
-
-    function showStatus(text) {
-        results.innerHTML = '';
-        var div = document.createElement('div');
-        div.className = 'pv-siswa-status';
-        div.textContent = text;
-        results.appendChild(div);
-        results.classList.remove('is-hidden');
-    }
-
-    function renderResults(list) {
-        results.innerHTML = '';
-
-        if (!list.length) {
-            showStatus('Siswa tidak ditemukan.');
-            return;
-        }
-
-        list.forEach(function (item) {
-            var btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'pv-siswa-item';
-            btn.setAttribute('role', 'option');
-
-            var name = document.createElement('strong');
-            name.textContent = item.nama;
-
-            var meta = document.createElement('small');
-            meta.textContent = item.nisn + ' • ' + item.kelas;
-
-            btn.appendChild(name);
-            btn.appendChild(meta);
-
-            btn.addEventListener('click', function () { pickSiswa(item); });
-
-            results.appendChild(btn);
-        });
-
-        results.classList.remove('is-hidden');
-    }
-
-    function pickSiswa(item) {
-        siswaId.value = item.id;
-
-        $('selectedAvatar').textContent = (item.nama || '?').charAt(0).toUpperCase();
-        $('selectedNama').textContent = item.nama;
-        $('selectedMeta').textContent = 'NISN: ' + item.nisn + ' • Kelas: ' + item.kelas;
-
-        selected.classList.remove('is-hidden');
-        searchBox.classList.add('is-hidden');
-        hideResults();
-    }
-
-    function clearSiswa() {
-        siswaId.value = '';
-        searchInput.value = '';
-        selected.classList.add('is-hidden');
-        searchBox.classList.remove('is-hidden');
-        searchInput.focus();
-    }
-
-    $('gantiSiswa').addEventListener('click', clearSiswa);
-
-    searchInput.addEventListener('input', function () {
-        clearTimeout(timer);
-
-        var q = searchInput.value.trim();
-
-        if (q.length < 2) {
-            lastRequest++; // batalkan respons yang masih berjalan
-            hideResults();
-            return;
-        }
-
-        timer = setTimeout(function () {
-            var current = ++lastRequest;
-            showStatus('Mencari...');
-
-            fetch(SEARCH_URL + '?q=' + encodeURIComponent(q), {
-                headers: {
-                    'Accept': 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest'
-                },
-                credentials: 'same-origin'
-            })
-            .then(function (res) {
-                if (!res.ok) { throw new Error('HTTP ' + res.status); }
-                return res.json();
-            })
-            .then(function (data) {
-                // Abaikan respons lama yang datang terlambat.
-                if (current !== lastRequest) { return; }
-                renderResults(Array.isArray(data) ? data : []);
-            })
-            .catch(function () {
-                if (current !== lastRequest) { return; }
-                showStatus('Gagal memuat data siswa. Coba lagi.');
-            });
-        }, 300);
-    });
-
-    // Navigasi keyboard: panah bawah/atas pindah antar hasil, Esc menutup.
-    searchInput.addEventListener('keydown', function (e) {
-        if (e.key === 'ArrowDown') {
-            var first = results.querySelector('.pv-siswa-item');
-            if (first) { e.preventDefault(); first.focus(); }
-        } else if (e.key === 'Escape') {
-            hideResults();
-        }
-    });
-
-    results.addEventListener('keydown', function (e) {
-        var items = Array.prototype.slice.call(results.querySelectorAll('.pv-siswa-item'));
-        var i = items.indexOf(document.activeElement);
-
-        if (e.key === 'ArrowDown' && i < items.length - 1) {
-            e.preventDefault();
-            items[i + 1].focus();
-        } else if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            if (i > 0) { items[i - 1].focus(); } else { searchInput.focus(); }
-        } else if (e.key === 'Escape') {
-            hideResults();
-            searchInput.focus();
-        }
-    });
-
-    // Klik di luar area pencarian menutup daftar hasil.
-    document.addEventListener('click', function (e) {
-        if (!searchBox.contains(e.target)) { hideResults(); }
     });
 
 
