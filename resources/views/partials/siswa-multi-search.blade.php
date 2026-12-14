@@ -10,8 +10,8 @@
     hapus, plus satu input tersembunyi `siswa_ids[]` yang dibaca
     form induknya.
 
-    Dipakai di form Tambah Pelanggaran (satu pelanggaran untuk
-    beberapa siswa sekaligus).
+    Dipakai di form Tambah Pelanggaran dan form Lapor Pelanggaran
+    (satu pelanggaran untuk beberapa siswa sekaligus).
 
     Cara pakai:
       @include('partials.siswa-multi-search', [
@@ -20,6 +20,18 @@
           'selected' => $siswaTerpilih,  // array berisi id, nama, nisn, kelas
           'placeholder' => 'Cari nama atau NISN siswa',
           'hint' => 'Ketik minimal 2 huruf, lalu klik siswa untuk menambah.',
+      ])
+
+    Mode data lokal:
+      Kirim 'data' berisi array siswa (id, nama, nisn, kelas) untuk
+      memfilter di sisi klien tanpa memanggil /search-siswa. Ini
+      dipakai Portal Lapor karena Wali Kelas tidak boleh mengakses
+      endpoint pencarian global dan hanya boleh melihat kelasnya.
+
+      @include('partials.siswa-multi-search', [
+          'prefix' => 'lapor',
+          'data' => $siswaOptions,
+          'selected' => $siswaTerpilih,
       ])
 
     Semua teks dari server ditulis lewat textContent, bukan
@@ -36,6 +48,14 @@
     $selected = $selected instanceof \Illuminate\Support\Collection
         ? $selected->all()
         : (array) $selected;
+
+    // Opsional: daftar siswa untuk pencarian lokal (tanpa request
+    // ke /search-siswa). Null berarti mode server seperti biasa.
+    $data = $data ?? null;
+    $data = $data instanceof \Illuminate\Support\Collection
+        ? $data->all()
+        : $data;
+    $data = is_array($data) ? array_values($data) : null;
 
     $idSearch = $prefix.'SearchSiswa';
     $idHasil = $prefix.'HasilSiswa';
@@ -322,6 +342,9 @@
         var prefix = @json($prefix);
         var SEARCH_URL = @json($searchUrl);
         var AWAL = @json(array_values($selected));
+        var DATA_LOKAL = @json($data);
+
+        var root = document.querySelector('.sm-root[data-prefix="' + prefix + '"]');
 
         var $ = function (suffix) { return document.getElementById(prefix + suffix); };
 
@@ -467,9 +490,27 @@
             results.classList.remove('is-hidden');
         }
 
+        // Mode data lokal: saring array yang sudah dikirim server,
+        // bukan memanggil /search-siswa.
+        function cariLokal(q) {
+            var kueri = q.toLowerCase();
+
+            return DATA_LOKAL.filter(function (s) {
+                var nama = (s.nama || '').toLowerCase();
+                var nisn = (s.nisn || '').toLowerCase();
+                return nama.indexOf(kueri) !== -1 || nisn.indexOf(kueri) !== -1;
+            }).slice(0, 20);
+        }
+
         // Muat pilihan dari server (mis. setelah validasi gagal).
         AWAL.forEach(function (item) { dipilih.set(String(item.id), item); });
         render();
+
+        // API kecil untuk halaman induk yang punya tombol pilih cepat
+        // (mis. direktori siswa): tambah siswa tanpa perlu mengetik.
+        if (root) {
+            root.smAdd = tambah;
+        }
 
         clearBtn.addEventListener('click', function () {
             dipilih.clear();
@@ -488,6 +529,13 @@
             }
 
             timer = setTimeout(function () {
+                // Data lokal tidak perlu request: hasil langsung dirender.
+                if (Array.isArray(DATA_LOKAL)) {
+                    lastRequest++;
+                    renderResults(cariLokal(q));
+                    return;
+                }
+
                 var current = ++lastRequest;
                 showStatus('Mencari...');
 

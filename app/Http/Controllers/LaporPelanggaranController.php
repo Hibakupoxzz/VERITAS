@@ -89,6 +89,31 @@ class LaporPelanggaranController extends Controller
 
         /*
         |--------------------------------------------------------------------------
+        | Siswa yang sudah dipilih
+        |--------------------------------------------------------------------------
+        | Satu laporan bisa ditujukan ke beberapa siswa sekaligus.
+        | Daftar ini mengembalikan pilihan sebelumnya ketika validasi
+        | gagal, atau siswa yang dipilih dari direktori / query string.
+        |
+        | Hanya siswa yang memang ada di $siswaOptions yang ditampilkan,
+        | supaya Wali Kelas tidak bisa "membawa" siswa kelas lain lewat
+        | manipulasi query string.
+        */
+
+        $idTerpilih = collect(old('siswa_ids', []))
+            ->push(old('siswa_id'))
+            ->push($selectedSiswaId)
+            ->filter(fn ($id) => $id !== null && $id !== '')
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values();
+
+        $siswaTerpilih = $siswaOptions
+            ->filter(fn (array $s) => $idTerpilih->contains($s['id']))
+            ->values();
+
+        /*
+        |--------------------------------------------------------------------------
         | Daftar aturan pelanggaran
         |--------------------------------------------------------------------------
         | Hanya aturan yang aktif yang dapat dipilih.
@@ -152,6 +177,7 @@ class LaporPelanggaranController extends Controller
         return view('lapor.index', compact(
             'siswas',
             'siswaOptions',
+            'siswaTerpilih',
             'kelasList',
             'selectedSiswaId',
             'aturanPelanggarans',
@@ -210,6 +236,22 @@ class LaporPelanggaranController extends Controller
         */
 
         $request->validate([
+            /*
+             * Satu detail pelanggaran bisa dilaporkan untuk beberapa
+             * siswa sekaligus (menumpuk siswa dengan pelanggaran yang
+             * sama). `siswa_id` tunggal tetap diterima supaya form lama,
+             * bookmark, dan pemanggil lama tidak rusak.
+             */
+            'siswa_ids' => [
+                'nullable',
+                'array',
+            ],
+
+            'siswa_ids.*' => [
+                'integer',
+                'exists:siswas,id',
+            ],
+
             // SISWA SEKARANG OPSIONAL
             'siswa_id' => [
                 'nullable',
@@ -267,8 +309,26 @@ class LaporPelanggaranController extends Controller
 
         /*
         |--------------------------------------------------------------------------
+        | Samakan kedua bentuk input menjadi satu daftar id siswa
+        |--------------------------------------------------------------------------
+        | Urutan dipertahankan, duplikat dibuang. Daftar kosong berarti
+        | laporan umum (tidak ditempelkan ke siswa tertentu).
+        */
+
+        $siswaIds = collect($request->input('siswa_ids', []))
+            ->push($request->input('siswa_id'))
+            ->filter(fn ($id) => $id !== null && $id !== '')
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values();
+
+        /*
+        |--------------------------------------------------------------------------
         | Upload foto
         |--------------------------------------------------------------------------
+        |
+        | Satu foto dipakai untuk semua siswa dalam laporan ini, jadi
+        | file hanya disimpan sekali.
         */
 
         $foto = null;
@@ -292,30 +352,39 @@ class LaporPelanggaranController extends Controller
         |--------------------------------------------------------------------------
         | Simpan laporan
         |--------------------------------------------------------------------------
+        |
+        | Satu baris pelanggaran dibuat per siswa supaya verifikasi,
+        | poin, dan riwayat tetap dihitung per siswa. Jika tidak ada
+        | siswa dipilih, simpan satu laporan umum dengan siswa_id NULL.
         */
 
-        Pelanggaran::create([
-            // Bisa NULL karena siswa sekarang opsional
-            'siswa_id' => $request->siswa_id ?: null,
+        $targetSiswa = $siswaIds->isEmpty()
+            ? [null]
+            : $siswaIds->all();
 
-            'pelapor_id' => $user->id,
+        foreach ($targetSiswa as $siswaId) {
+            Pelanggaran::create([
+                'siswa_id' => $siswaId,
 
-            'aturan_pelanggaran_id' => $aturan->id,
+                'pelapor_id' => $user->id,
 
-            'tanggal' => $request->tanggal,
+                'aturan_pelanggaran_id' => $aturan->id,
 
-            'jenis_pelanggaran' => $jenisPelanggaran,
+                'tanggal' => $request->tanggal,
 
-            'keterangan' => $request->keterangan,
+                'jenis_pelanggaran' => $jenisPelanggaran,
 
-            'foto_bukti' => $foto,
+                'keterangan' => $request->keterangan,
 
-            'status' => 'pending',
+                'foto_bukti' => $foto,
 
-            'poin' => $poin,
+                'status' => 'pending',
 
-            'kategori' => $kategori,
-        ]);
+                'poin' => $poin,
+
+                'kategori' => $kategori,
+            ]);
+        }
 
         /*
         |--------------------------------------------------------------------------
@@ -323,11 +392,14 @@ class LaporPelanggaranController extends Controller
         |--------------------------------------------------------------------------
         */
 
+        $jumlah = $siswaIds->count();
+
+        $pesan = $jumlah > 1
+            ? "Laporan pelanggaran untuk {$jumlah} siswa berhasil dikirim. Menunggu verifikasi BK / PDS."
+            : 'Laporan pelanggaran berhasil dikirim. Menunggu verifikasi BK / PDS.';
+
         return redirect()
             ->route('lapor.index')
-            ->with(
-                'success',
-                'Laporan pelanggaran berhasil dikirim. Menunggu verifikasi BK / PDS.'
-            );
+            ->with('success', $pesan);
     }
 }

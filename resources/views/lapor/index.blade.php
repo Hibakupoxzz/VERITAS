@@ -156,51 +156,23 @@
                 @csrf
 
                 {{-- =====================================================
-                     PILIH SISWA
+                     PILIH SISWA (bisa lebih dari satu)
+
+                     Satu laporan berlaku untuk semua siswa dalam daftar.
+                     Pencarian memakai data $siswaOptions dari server
+                     (sudah dibatasi sesuai role), bukan endpoint global.
                 ====================================================== --}}
                 <div class="pv-card pv-card-search">
 
                     <div class="pv-section-label">Pilih Siswa</div>
 
-                    <input type="hidden"
-                           name="siswa_id"
-                           id="siswa_id"
-                           value="{{ old('siswa_id', $selectedSiswaId ?? '') }}">
-
-                    <div class="pv-search-box" id="searchBox">
-
-                        <div class="pv-search">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <circle cx="11" cy="11" r="8"/>
-                                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-                            </svg>
-
-                            <input
-                                type="text"
-                                id="searchSiswa"
-                                class="pv-input"
-                                placeholder="Cari nama atau NISN siswa"
-                                autocomplete="off"
-                                aria-controls="hasilSiswa">
-                        </div>
-
-                        <div id="hasilSiswa" class="is-hidden" role="listbox"></div>
-
-                        <span class="pv-hint">
-                            Ketik minimal 2 huruf. Kosongkan jika laporan tidak
-                            ditujukan ke siswa tertentu.
-                        </span>
-
-                    </div>
-
-                    <div id="selectedSiswa" class="pv-selected is-hidden">
-                        <div class="pv-selected-avatar" id="selectedAvatar"></div>
-                        <div class="pv-selected-text">
-                            <strong id="selectedNama"></strong>
-                            <small id="selectedMeta"></small>
-                        </div>
-                        <button type="button" class="pv-selected-change" id="gantiSiswa">Ganti</button>
-                    </div>
+                    @include('partials.siswa-multi-search', [
+                        'prefix' => 'lapor',
+                        'data' => $siswaOptions,
+                        'selected' => $siswaTerpilih ?? [],
+                        'placeholder' => 'Cari nama atau NISN siswa',
+                        'hint' => 'Ketik minimal 2 huruf, lalu klik siswa untuk menambah. Detail pelanggaran di bawah akan dilaporkan untuk semua siswa dalam daftar. Kosongkan daftar jika laporan tidak ditujukan ke siswa tertentu.',
+                    ])
 
                 </div>
 
@@ -2100,150 +2072,14 @@ html {
 
 
     /* =====================================================
-       PILIH SISWA (combobox)
+       PILIH SISWA
 
-       Daftar siswa sudah dibatasi server sesuai role
-       (walas hanya kelasnya), jadi pencarian cukup di sisi
-       klien. Hasil dirender lewat textContent, bukan innerHTML,
-       agar nama yang berisi tanda kutip / tag HTML aman.
+       Komponen multi-pilih (cari + daftar siswa terpilih)
+       ditangani partial partials/siswa-multi-search. Di sini
+       kita hanya menyediakan data siswa milik server lewat
+       parameter 'data', sehingga Wali Kelas tetap hanya bisa
+       memilih siswa kelasnya sendiri.
     ===================================================== */
-
-    var SISWAS = @json($siswaOptions);
-
-    var searchInput = $('searchSiswa');
-    var results     = $('hasilSiswa');
-    var searchBox   = $('searchBox');
-    var siswaId     = $('siswa_id');
-    var selected    = $('selectedSiswa');
-
-    function hideResults() {
-        results.classList.add('is-hidden');
-        results.innerHTML = '';
-    }
-
-    function showStatus(text) {
-        results.innerHTML = '';
-        var div = document.createElement('div');
-        div.className = 'pv-siswa-status';
-        div.textContent = text;
-        results.appendChild(div);
-        results.classList.remove('is-hidden');
-    }
-
-    function renderResults(list) {
-        results.innerHTML = '';
-
-        if (!list.length) {
-            showStatus('Siswa tidak ditemukan.');
-            return;
-        }
-
-        list.forEach(function (item) {
-            var btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'pv-siswa-item';
-            btn.setAttribute('role', 'option');
-
-            var name = document.createElement('strong');
-            name.textContent = item.nama;
-
-            var meta = document.createElement('small');
-            meta.textContent = (item.nisn ? item.nisn + ' • ' : '') + (item.kelas || '-');
-
-            btn.appendChild(name);
-            btn.appendChild(meta);
-
-            btn.addEventListener('click', function () { pickSiswa(item); });
-
-            results.appendChild(btn);
-        });
-
-        results.classList.remove('is-hidden');
-    }
-
-    function pickSiswa(item) {
-        siswaId.value = item.id;
-
-        $('selectedAvatar').textContent = (item.nama || '?').charAt(0).toUpperCase();
-        $('selectedNama').textContent = item.nama;
-        $('selectedMeta').textContent = 'NISN: ' + (item.nisn || '-') + ' • Kelas: ' + (item.kelas || '-');
-
-        selected.classList.remove('is-hidden');
-        searchBox.classList.add('is-hidden');
-        hideResults();
-    }
-
-    function clearSiswa() {
-        siswaId.value = '';
-        searchInput.value = '';
-        selected.classList.add('is-hidden');
-        searchBox.classList.remove('is-hidden');
-        searchInput.focus();
-    }
-
-    $('gantiSiswa').addEventListener('click', clearSiswa);
-
-    searchInput.addEventListener('input', function () {
-        var q = searchInput.value.trim().toLowerCase();
-
-        if (q.length < 2) {
-            hideResults();
-            return;
-        }
-
-        var list = SISWAS.filter(function (s) {
-            var nama  = (s.nama || '').toLowerCase();
-            var nisn  = (s.nisn || '').toLowerCase();
-            return nama.indexOf(q) !== -1 || nisn.indexOf(q) !== -1;
-        });
-
-        renderResults(list.slice(0, 20));
-    });
-
-    // Navigasi keyboard: panah bawah/atas pindah antar hasil, Esc menutup.
-    searchInput.addEventListener('keydown', function (e) {
-        if (e.key === 'ArrowDown') {
-            var first = results.querySelector('.pv-siswa-item');
-            if (first) { e.preventDefault(); first.focus(); }
-        } else if (e.key === 'Escape') {
-            hideResults();
-        }
-    });
-
-    results.addEventListener('keydown', function (e) {
-        var items = Array.prototype.slice.call(results.querySelectorAll('.pv-siswa-item'));
-        var i = items.indexOf(document.activeElement);
-
-        if (e.key === 'ArrowDown' && i < items.length - 1) {
-            e.preventDefault();
-            items[i + 1].focus();
-        } else if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            if (i > 0) { items[i - 1].focus(); } else { searchInput.focus(); }
-        } else if (e.key === 'Escape') {
-            hideResults();
-            searchInput.focus();
-        }
-    });
-
-    // Klik di luar area pencarian menutup daftar hasil.
-    document.addEventListener('click', function (e) {
-        if (!searchBox.contains(e.target)) { hideResults(); }
-    });
-
-    // Siswa yang sudah terpilih (old() atau ?siswa_id= dari halaman
-    // daftar siswa) langsung tampil sebagai chip, tanpa perlu
-    // mengetik ulang namanya.
-    (function restoreSiswa() {
-        var awal = String(siswaId.value || '');
-        if (!awal) { return; }
-
-        var item = SISWAS.filter(function (s) { return String(s.id) === awal; })[0];
-        if (!item) { return; }
-
-        searchInput.value = '';
-        pickSiswa(item);
-    })();
 
 
     /* =====================================================
@@ -2414,14 +2250,18 @@ html {
         var btn = e.target.closest('.js-pick');
         if (!btn) { return; }
 
-        // Form memakai combobox, jadi siswa langsung dipasang
-        // sebagai chip terpilih tanpa perlu menyaring dropdown.
-        pickSiswa({
-            id: btn.dataset.id,
-            nama: btn.dataset.nama,
-            nisn: btn.dataset.nisn,
-            kelas: btn.dataset.kelas
-        });
+        // Tambahkan siswa ke daftar multi-pilih milik partial.
+        // Data diambil dari atribut tombol, bukan dari teks tabel.
+        var multiRoot = document.querySelector('.sm-root[data-prefix="lapor"]');
+
+        if (multiRoot && typeof multiRoot.smAdd === 'function') {
+            multiRoot.smAdd({
+                id: btn.dataset.id,
+                nama: btn.dataset.nama,
+                nisn: btn.dataset.nisn,
+                kelas: btn.dataset.kelas
+            });
+        }
 
         var card = $('form-lapor');
         card.scrollIntoView({ behavior: 'smooth', block: 'start' });
